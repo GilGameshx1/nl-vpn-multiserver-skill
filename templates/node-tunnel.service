@@ -1,0 +1,17 @@
+# /etc/systemd/system/node-tunnel-<node>.service (на мастере)
+[Unit]
+Description=SSH tunnel to <NODE_NAME> 3x-ui panel API (localhost only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/ssh -NT -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=20 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/root/.ssh/known_hosts_<node> -i /root/.ssh/<node>_tunnel_ed25519 -L 127.0.0.1:<LOCAL_TUNNEL_PORT>:127.0.0.1:<NODE_PANEL_PORT> root@<NODE_IP>
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+
+# На ноде в /root/.ssh/authorized_keys:
+# restrict,port-forwarding,permitopen="127.0.0.1:<NODE_PANEL_PORT>" <PUBLIC_KEY>

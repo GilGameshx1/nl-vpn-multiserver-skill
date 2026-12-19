@@ -1,0 +1,16 @@
+[
+  {
+    "name": "<MASTER_NAME>",
+    "domain": "<MASTER_DOMAIN>",
+    "port": 44300,
+    "ip": "<MASTER_IP>",
+    "subscription_url": "https://<MASTER_DOMAIN>:<MASTER_SUB_PORT>/<MASTER_SUB_PATH>/<SUB_ID>"
+  },
+  {
+    "name": "<NODE_NAME>",
+    "domain": "<NODE_DOMAIN>",
+    "port": 44301,
+    "ip": "<NODE_IP>",
+    "subscription_url": "https://<NODE_DOMAIN>:<NODE_SUB_PORT>/<NODE_SUB_PATH>/<SUB_ID>"
+  }
+]

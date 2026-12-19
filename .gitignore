@@ -1,0 +1,12 @@
+.env
+*.env
+creds/
+*.db
+*.db-wal
+*.db-shm
+*.key
+*.pem
+*.p12
+output/
+__pycache__/
+*.pyc
