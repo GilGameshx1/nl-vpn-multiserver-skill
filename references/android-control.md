@@ -237,4 +237,14 @@
   `step3_cert_nginx.sh` при ошибке acme.sh печатает хвост лога и подсказку про порт 80/домен; preflight проверяет 80/tcp.
 - **Ограничения:** смена домена/SNI уже настроенного сервера одной кнопкой не реализована (выбор и проверка —
   до настройки); полный bootstrap на реальном новом VPS ещё не проверялся; relay-gateway/standby отложены.
+## Состояние всех серверов (v21 / APK 1.7)
+
+- `NodeService.probe` парсит `disk` из удалённого `/panel/api/server/status` (поле `obj.disk.current/total`) и пишет
+  `disk_pct` в таблицу `nodes` (GORM AutoMigrate добавляет колонку при старте); `HeartbeatPatch`/`UpdateHeartbeat`/`NodeView`
+  расширены `disk_pct`.
+- `/api/v1/overview` для каждой ноды отдаёт `cpu_pct`, `mem_pct`, `disk_pct`, `online_count` (OnlineCount по GUID ноды),
+  `client_count`, `latency_ms`, `status`, `panel_version`, `xray_state`; master — `cpu_pct`, `mem_used/mem_total`,
+  `disk_pct`, `online`, `clients_count`.
+- В приложении блок «Все серверы · CPU / RAM / Диск / Online» на дашборде и во вкладке «Серверы»: карточки мастера и всех
+  нод с 4 метриками; в «Управление нодами» карточки также показывают CPU/RAM/Диск/Online.
 
