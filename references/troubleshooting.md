@@ -19,6 +19,7 @@
 | Telegram-бот молчит/409 Conflict | Второй polling (бот включён на ноде) или неверный токен | Оставить `tgBotEnable=true` только на мастере, перезапустить x-ui; при 409 — остановить второй экземпляр/перевыпустить токен |
 | Бот после обновления пишет ошибки локализации/пустые сообщения | В `translation/*.json` нет нового ключа (`I18nBot` возвращает `""`) | Добавить ключ во все `translation/*.json`, пересобрать бинарник, проверить `Failed to localize` в логе |
 | Бот при добавлении шлёт кучу QR/ссылок | Старая логика `submit` вызывала `sendClientIndividualLinks` + `sendClientQRLinks` | После создания клиента вызывать только `sendClientSubLinks`; QR-кнопка — только основной QR + ссылка |
+| «Состояние сервера» показывает только мастер | `getServerUsage` использовал локальный `prepareServerUsageInfo()` | Вызывать единую сводку `buildNodesDashboardText()` (мастер + DNS/TLS/подписки/ноды), клавиатура `nodesDashboardKeyboard()` |
 | Кнопка «Все клиенты» просит выбрать inbound | Кнопка вела на `get_inbounds` | Вести на список клиентов (`clients_list`), отображать имена (`comment`) с fallback email |
 | Callback-кнопка «noQuery» | Длинный callback >64 байт, hashStorage TTL 20 мин истёк | Использовать короткие callback/ID или увеличить TTL; не кликать старые кнопки |
 | В `bot-health.json` проблема/алерты не приходят | Нет файла/невалидный JSON или бот не запущен | Проверить `/etc/x-ui/bot-health.json` (root 600), `Telegram bot receiver started`, логи; health-монитор стартует через 30 с и каждые 6 ч |
