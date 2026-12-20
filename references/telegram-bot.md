@@ -20,7 +20,8 @@
 ## Реализованные доработки (что искать в исходниках)
 
 Файлы: `internal/web/service/tgbot/tgbot_*.go` (новые: `tgbot_nodes.go`,
-`tgbot_extras.go`), `internal/web/translation/*.json`.
+`tgbot_extras.go`, `tgbot_master.go`, `tgbot_improvements_test.go`),
+`internal/web/translation/*.json`.
 
 1. **Добавление клиента сразу во все подключения**
    - В меню выбора inbound'ов кнопка «🌐 Все подключения (N)»; в attach-пикере
@@ -71,6 +72,42 @@
     `x-ui.db` в открытом виде в облако/чат без шифрования.
 16. **Безопасность/аудит**: неудачные login-попытки ограничены по IP (1 раз/5 мин),
     действия админа пишутся в `/var/log/x-ui/tgbot-audit.log` (logrotate).
+17. **Визуализация карточек**: прогресс-бары трафика клиента, RAM/диска мастера,
+    CPU/RAM нод (`progressBar`), цветовые индикаторы сертификатов (✅/🟡/🔴).
+18. **Кнопки копирования Telegram (`copy_text`)**: подписка/JSON, QR-подпись,
+    отдельные ссылки (до 12 кнопок на сообщение, только текст ≤256 байт),
+    подписка из карточки клиента. `copyTextButton` при слишком длинном тексте
+    ставит fallback `noop`.
+19. **Действия мастера** (`tgbot_master.go`, кнопка «🛠 Действия мастера» в `/nodes`):
+    - `reload_nginx`: `nginx -t` + `systemctl reload nginx`;
+    - `reload_sub`: подтверждение → через 2 с `SIGHUP` собственному процессу
+      (main.go останавливает web/sub-server и перезапускает их и бота; Xray не
+      трогается; `systemctl reload x-ui` = USR1 только Xray — не использовать для
+      перечитывания настроек sub-server);
+    - `renew_cert`: подтверждение → `acme.sh --renew -d <domain> --ecc --force`
+      (домен/срок читаются из `/root/cert/selfsteal/fullchain.pem`), кулдаун 30 мин,
+      при ошибке повтор через 5 мин, таймаут 180 с; acme.sh сам делает nginx reload
+      и `systemctl reload x-ui` (USR1);
+    - `logs`: меню x-ui (фильтр error/warn/crit/panic/fatal/fail/locked/deadline/
+      unavailable/refused/timeout), nginx error.log, acme.sh.log; HTML-escape,
+      хвост ≤15 строк и ≤3200 байт; кнопка обновления;
+    - `check_now`: принудительный сброс кэша health-проверок и обновление дашборда.
+    Все действия пишутся в `/var/log/x-ui/tgbot-audit.log`.
+20. **Переименование клиента**: кнопка «✏️ Имя» в карточке → состояние
+    `awaiting_rename` + `renameTargets[chatId]` → текст 1–64 символа без
+    управляющих символов → `UpdateByEmail` с сохранением всех полей (имя в
+    `comment`); `-`/пусто отменяет. Состояние и цель очищаются при любом callback
+    и команде.
+21. **Алерты node.down/up** содержат inline-кнопки: «Серверы» (`nodes_menu`),
+    «Проверить» (`health_check_now`), для down — «Перезапустить Xray»
+    (`node_restart_ask <nodeId>`).
+22. **Оптимизация/надёжность**: health-проверки `checkAllHealthTargets`
+    параллельны и кэшируются на 20 с (`getHealthChecks(force)`); `SendMsgToTgbot`
+    — 4 попытки, 429 с `retry_after`, сетевые ошибки с backoff до 8 с; устаревшие
+    callback-ответы и `message is not modified` игнорируются без warning.
+23. **Debounce heartbeat нод** (`internal/web/job/node_heartbeat_job.go`):
+    таймаут 6 с, `offline` только после 3 неудачных probe подряд; одиночные
+    задержки канала не вызывают `node.down/up` (`node_heartbeat_debounce_test.go`).
 
 ## Сборка и деплой бота
 
@@ -79,7 +116,7 @@
   CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build \
     -ldflags "-s -w -extldflags '-static'" -o /tmp/x-ui-patched .
   ```
-- Перед деплоем: `go test ./internal/web/service/tgbot/ ./internal/web/controller/`,
+- Перед деплоем: `go test ./internal/web/service/tgbot/ ./internal/web/job/ ./internal/web/controller/`,
   проверить, что все `I18nBot("...")` ключи есть в `ru-RU.json`/`en-US.json`.
 - Деплой на мастер (а для фикса 403 — и на ноды):
   ```bash

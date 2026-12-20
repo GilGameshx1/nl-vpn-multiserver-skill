@@ -25,6 +25,9 @@
 - `remote ... activeInbounds: HTTP 403` каждые 5 сек — баг scope node-sync, см. ниже.
 - `node traffic sync: fetch from <node> failed: context deadline exceeded` — единичные
   таймауты SSH-туннеля; статус/подписки работают; следить при учащении.
+- `node heartbeat: transient probe failure ignored` — DEBUG-запись debounce: online-нода
+  помечается offline только после 3 неудачных probe подряд (таймаут 6 с), поэтому
+  одиночные задержки канала не дают ложных `node.down/up`.
 - `observatory/burst: error ping ... nl-main: io: read/write on closed pipe` —
   периодический шум probe HEAD; на выбор outbound не влияет.
 
@@ -120,7 +123,9 @@
 - Источник: репозиторий `kolxz2/3x-ui` нужной версии (в работе — v3.7.0.2), Go
   `1.27.5`; если менялся фронтенд — Node 24 `npm build` в `internal/web/dist`.
 - Патченные файлы бота: `internal/web/service/tgbot/*` (+ новые `tgbot_nodes.go`,
-  `tgbot_extras.go`), `internal/web/controller/api.go` + `api_auth_test.go`,
+  `tgbot_extras.go`, `tgbot_master.go`, `tgbot_improvements_test.go`),
+  `internal/web/job/node_heartbeat_job.go` + `node_heartbeat_debounce_test.go`,
+  `internal/web/controller/api.go` + `api_auth_test.go`,
   `internal/web/translation/*.json`.
 - Сборка статического бинарника:
   ```bash
