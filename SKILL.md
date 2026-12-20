@@ -78,7 +78,7 @@ Happ-подписка, self-steal REALITY, Hysteria2, AmneziaWG и Telegram-бо
 | `references/3x-ui-nodes.md` | 3x-ui: панель, ноды, SSH-туннели, node-sync, 403-фикс, добавление ноды, AWG-нюанс |
 | `references/xray-failover.md` | Xray inbound/outbound/balancer/observatory, Happ routing, линки, тесты |
 | `references/telegram-bot.md` | Все доработки бота, health-монитор, сборка, логи, ограничения |
-| `references/android-control.md` | Control API в x-ui, pairing/токены, relay через ноды, provisioning нового сервера, Android-приложение и сборка APK |
+| `references/android-control.md` | Control API в x-ui, pairing/токены, relay через ноды, локальный агент ноды / Split Control Plane (этап 1), provisioning нового сервера с автооткатом, Android-приложение v1.5 и сборка APK |
 | `references/hardening-ops.md` | Hardening Ubuntu, UFW/fail2ban/sysctl/BBR/apt, чек-лист аудита, что норма в логах |
 | `references/troubleshooting.md` | Диагностика типовых поломок |
 | `templates/` | Шаблоны nginx, systemd, health-конфига, hardening drop-in |

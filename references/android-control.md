@@ -33,11 +33,21 @@
   На ноде: `role: "node"`, `relay_url: "http://127.0.0.1:21601"`.
 - **Relay через ноды:** в systemd-туннелях на мастере (`node-tunnel*.service`) к `ssh` добавляется
   `-R 127.0.0.1:21601:127.0.0.1:21600`; тогда на ноде `127.0.0.1:21601` ведёт к control API мастера
-  через SSH-туннель. Нода обрабатывает локально только `GET /api/v1/health` (добавляет
-  `master_reachable`), остальные `/api/v1/*` проксирует на мастер. Если IP мастера заблокирован
-  у клиента, приложение подключается к ноде и работает через relay. `authorized_keys` туннельного
-  ключа с `restrict,port-forwarding,permitopen=...` разрешает такой remote-forward (проверено).
-- Агент на ноде не проверяет токен — он проксирует `Authorization` на мастер, где идёт проверка.
+  через SSH-туннель. Если IP мастера заблокирован у клиента, приложение подключается к ноде и работает
+  через relay (`proxyToMaster`). `authorized_keys` туннельного ключа с `restrict,port-forwarding,permitopen=...`
+  разрешает такой remote-forward (проверено).
+- **Локальный агент на ноде (Split Control Plane, этап 1):** `role=node` локально обрабатывает
+  `/api/v1/health` и префикс `/api/v1/local/*`, остальные `/api/v1/*` проксирует мастеру. Локальные
+  endpoints: `GET /local/status`, `/local/overview`, `/local/clients`, `/local/clients/{email}`,
+  `/local/inbounds`, `/local/logs`, `/local/bans`, `/local/diagnostics`, `/local/security`, `/local/audit`,
+  `/local/backup`; `POST /local/bans/unban`, `/local/actions/restart-xray|reload-nginx|reload-sub|renew-cert|system`.
+  Они переиспользуют локальные handler'ы (локальная БД/логи/fail2ban/nginx/сертификат) и работают при недоступном мастере.
+- **Авторизация локального агента:** токен проверяется онлайн через relay `GET /api/v1/verify-device` на мастере
+  (мастер возвращает `{device:{id,name,created_at,last_seen}}`); при успехе SHA-256 токена и метаданные устройства
+  кэшируются в локальном `/etc/x-ui/control-devices.json` (600). Если мастер недоступен, используется кэш (TTL 30 дней);
+  если мастер ответил 401/403 — локальная запись удаляется. Приложение после входа вызывает `/local/status` на каждом
+  нодовом endpoint'е, чтобы прогреть кэш; при выборе ноды с `master_reachable=false` переключается в локальный режим
+  (обзор/клиенты только чтение, логи/баны/диагностика/локальные действия/обслуживание VPS).
 
 ## Авторизация
 
@@ -72,6 +82,21 @@
 - `GET /settings`, `PATCH /settings` — тот же `botConfig` (timezone/quiet hours/digest/dashboard).
 - `GET /devices`, `DELETE /devices/{id}`, `POST /pair-code`.
 - `GET /backup` — бинарный `x-ui.db` (содержит секреты, только по админ-токену).
+- `POST /backup/encrypted` `{password}` — `NLVPNBK1` + соль 16 Б + nonce 12 Б + AES-256-GCM (PBKDF2-HMAC-SHA256
+  120000 итераций, AAD `NLVPNBK1`); `POST /backup/restore` `{password, data_b64}` — расшифровка, проверка SQLite,
+  `/root/x-ui-backup-before-restore-<ts>`, замена БД и перезапуск x-ui через transient-unit `systemd-run`
+  (обычный дочерний процесс убивается cgroup'ом при `systemctl stop x-ui`).
+- `GET /history?hours=24` — сэмплы каждые 5 минут (до 7 суток) + текущий; `GET /audit?lines=200`;
+  `GET /diagnostics` — сервисы/порты tcp+udp/сертификат/health-цели/ноды/баны/диск; `GET /security` — проверки
+  SSH/UFW/fail2ban/прав конфигов/сертификата/панели/устройств/reboot; `POST /alerts/test` — тестовый алерт в Telegram;
+  `PATCH /devices/{id}` `{name}`; `DELETE /nodes/{id}` — удалить ноду с inbound'ами/туннелем/ключом/health-целью;
+  `POST /nodes/update-panel` `{id?}`/`{}` — обновить x-ui на нодах (panel API, при 403 SSH-фолбэк туннельным ключом мастера);
+  `POST /actions/system` `{op: update|upgrade|cleanup|reboot}`; `GET /verify-device` (для локального агента ноды).
+- `POST /clients/{email}/clone` `{new_email, name?}`; `POST /clients/{email}/rotate-all` — новые UUID/subId/пароль/auth/Reality-ключи;
+  `PATCH /clients/{email}` и `POST /clients` поддерживают `limit_hwid`; в деталях/списке отдаётся `limit_hwid`.
+- `PATCH /settings` дополнительно принимает `muted_events` `{event: unix_until}` — временная пауза уведомлений по типам
+  (проверяется в `isEventEnabled`); `GET /settings` возвращает `muted_events` в `settings`.
+- Увеличено ограничение тела JSON до 8 МиБ (restore/бэкапы); `POST/GET /actions/system` может занимать до 240 с.
 
 ## Android-приложение
 
@@ -116,8 +141,10 @@
   опционально outbound `nl-backup-<slug>` в шаблоне Xray и рестарт Xray, очистка временных файлов.
 - Приложение: «Серверы» → «+ Добавить сервер», форма, подтверждение, экран прогресса с шагами/логом
   (polling 1.5 с), после успеха — авто-обновление endpoint'ов и health.
-- Ограничения: нет автоматического отката/удаления ноды при ошибке после создания записи ноды;
-  при сбое задача показывает шаг и ошибку; полный provisioning требует отдельного чистого VPS.
+- Автооткат: при ошибке задачи мастер удаляет созданную ноду и её inbound'ы/связи клиентов, systemd-туннель,
+  SSH-ключи, запись в `/etc/x-ui/bot-health.json` и outbound балансировщика (если добавлялся).
+- Ограничения: полный provisioning требует отдельного чистого VPS; при ошибке до создания ноды на самом VPS
+  мастер не откатывает изменения на удалённом сервере (только master-side состояние).
 
 ## Первичная настройка первого сервера (bootstrap-master)
 
@@ -155,3 +182,27 @@
   параметров бота/событий панель и бот перезагружаются через SIGHUP (control API не прерывается).
 - Приватный репозиторий приложения: `GilGameshx1/nl-vpn-control` (source + assets + APK + release); секреты и
   ключ подписи в репозиторий не входят, `SIGN_ENV` задаётся вне его.
+## Доработки v19 / APK 1.5
+
+- **Приложение (Android, WebView + Java):**
+  - диагностика (`/diagnostics`) с исправленной проверкой UDP-портов (`ss -lun`, local address = `fields[3]`);
+  - обслуживание VPS (apt update/upgrade/cleanup/reboot);
+  - проверка безопасности (`/security`), вкладка аудита с фильтром и скачиванием логов (`saveTextFile`);
+  - история 24 ч и SVG-графики CPU/RAM/диск/online; офлайн-кэш overview/clients в SharedPreferences;
+  - блокировка приложения PIN/биометрией (`KeyguardManager`, `getAppLock/setAppLock`), подтверждение при возврате;
+  - редактор клиента (лимит HWID, дата/время окончания или «Бессрочно»), клонирование, ротация всех секретов;
+  - резервные копии: обычная, зашифрованная (`saveEncryptedBackup`) и восстановление через SAF
+    (`AndroidBridge.pickFile`/`getPickedFile` → `POST /backup/restore`);
+  - ноды: версия, обновление x-ui, удаление с очисткой, массовые действия (restart Xray/reload nginx/renew cert/update/diagnostics),
+    замер задержки;
+  - Telegram: тестовый алерт, mute по типам событий (1ч/8ч/24ч/снять), QR кода `/pair`, переименование устройств;
+  - локальный режим ноды при `master_reachable=false`; прогрев кэша устройства на нодах;
+  - SSH-усиление первого сервера: добавление публичного ключа и отключение пароля через
+    `/etc/ssh/sshd_config.d/99-nl-hardening.conf` с проверкой `sshd -t` и откатом при ошибке.
+- **Проверки на реальных серверах:** новые endpoints мастера и ноды, локальный агент ноды (статус/обзор/клиенты/логи/диагностика/безопасность),
+  кэш устройства на ноде, создание/редактирование/клонирование/ротация/удаление временного клиента, полный цикл
+  зашифрованный бэкап → восстановление с перезапуском x-ui, `actions/system op=update`, обновление нод `via=ssh`.
+- **Ограничения:** полный bootstrap на реальном новом VPS ещё не выполнялся; relay-сервер/gateway и свой домен — позже;
+  горячий standby/Raft не реализованы; автообновления APK и фоновых push-уведомлений нет (алерты в Telegram);
+  восстановление БД только на мастере; в локальном режиме ноды изменения клиентов/настроек недоступны.
+
