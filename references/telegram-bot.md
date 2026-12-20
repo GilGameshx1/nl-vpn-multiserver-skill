@@ -159,7 +159,8 @@
     IP через `fail2ban-client status [jail]` (парсер `Banned IP list:`),
     `bans_unban_ask/do` с подтверждением, валидация jail/IP, `fail2ban-client set <jail> unbanip <ip>`,
     аудит. `checkFail2banBans` использует тот же парсер, первый запуск только
-    заполняет `seenBans` без алертов, новые баны — через `notifyAdmins`.
+    заполняет `seenBans` без алертов, новые баны — через `notifyAdmins`;
+    планировщик вызывает проверку каждые 5 минут (и health-монитор раз в 6 ч).
 31. **Индикаторы:** `sendTyping(chatId)` (`sendChatAction("typing")`) в долгих
     операциях (дашборд, логи, nginx reload, renew cert, ротация, bulk, fail2ban,
     QR/ZIP).
