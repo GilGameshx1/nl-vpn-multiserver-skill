@@ -205,4 +205,36 @@
 - **Ограничения:** полный bootstrap на реальном новом VPS ещё не выполнялся; relay-сервер/gateway и свой домен — позже;
   горячий standby/Raft не реализованы; автообновления APK и фоновых push-уведомлений нет (алерты в Telegram);
   восстановление БД только на мастере; в локальном режиме ноды изменения клиентов/настроек недоступны.
+## In-app алерты, инструкция и подбор SNI (v20 / APK 1.6)
+
+- **In-app алерты:** файл `/etc/x-ui/app-alerts.json` (600, до 300 записей, 30 дней) хранит
+  `{id,time,type,title,text,severity,source,host}`. Постоянный подписчик eventbus `app-alerts`
+  (`tgbot.HandleAppEventAlert` в `web.go`, не зависит от Telegram-бота) пишет `login.attempt`,
+  `cpu.high`, `memory.high`, `node.down/up`, `xray.crash`, `outbound.down/up`.
+  Фоновый монитор control API (`appAlertsLoop`: через 15 с и далее раз в минуту, работает и на ноде)
+  проверяет health-цели (`dns.issue`, `cert.expiring`, `subscription.down/up`), диск, reboot-required,
+  срок/трафик клиентов, новые баны fail2ban; cooldown/дедупликация, состояние down→up.
+  API: `GET /api/v1/alerts?limit=150` (или `/local/alerts`), `POST /api/v1/alerts/clear`
+  (`/local/alerts/clear`), `POST /api/v1/alerts/test` (`/local/alerts/test`; создаёт алерт в приложении,
+  в Telegram отправляет только если бот запущен). Настройки: `PATCH /settings`
+  `app_alerts_disabled`, `app_alert_events` (пустой список = все; 17 доступных типов в `available_alert_types`);
+  `muted_events` действует на оба канала.
+- **Android:** колокольчик в шапке с бейджем непрочитанных (`alerts_seen` в SharedPreferences),
+  центр уведомлений (фильтры, тест, очистка), блок последних алертов на дашборде, настройки типов;
+  опрос каждые 30 с при открытом приложении; кэш последних алертов. Фоновый push без FCM не реализован —
+  события доставляются при следующем открытии/полинге или в Telegram.
+- **Инструкция в приложении:** кнопка «?» в шапке, карточка на welcome, ссылки в форме первого сервера,
+  логине, настройках/локальном режиме; разделы: VPS/порты, домен и SNI, что делает bootstrap, Telegram,
+  после настройки, подключение к существующему серверу (`/pair`, URL API), troubleshooting.
+- **SNI/домен при первичной настройке:** пресеты `backname.io` (рекомендуется), `traefik.me` (резерв),
+  «Свой домен»; поле «Домен / SNI» + «Проверить DNS» + «Подобрать SNI». DNS проверяется на телефоне
+  через Java-мост `AndroidBridge.resolveHost` (`InetAddress.getAllByName`); показываются кандидаты
+  с DNS OK/другим IP/не резолвится, можно проверить свой домен и выбрать лучший. До старта bootstrap
+  приложение проверяет соответствие домена IP; зоны sslip.io/nip.io/duckdns.org помечаются как
+  блокируемые DPI (предупреждение). В provisioning-форме — кнопка «Подобрать SNI» и проверка домена.
+  Домен используется как `subDomain/subURI`, `realitySettings.serverNames/serverName`,
+  `tlsSettings.serverName` Hysteria2, `xhttpSettings.host` и `server_name` nginx (SNI = self-steal домен).
+  `step3_cert_nginx.sh` при ошибке acme.sh печатает хвост лога и подсказку про порт 80/домен; preflight проверяет 80/tcp.
+- **Ограничения:** смена домена/SNI уже настроенного сервера одной кнопкой не реализована (выбор и проверка —
+  до настройки); полный bootstrap на реальном новом VPS ещё не проверялся; relay-gateway/standby отложены.
 
