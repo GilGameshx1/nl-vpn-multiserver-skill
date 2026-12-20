@@ -164,6 +164,9 @@
 31. **Индикаторы:** `sendTyping(chatId)` (`sendChatAction("typing")`) в долгих
     операциях (дашборд, логи, nginx reload, renew cert, ротация, bulk, fail2ban,
     QR/ZIP).
+32. **Привязка Android-приложения:** `/pair` (админ) вызывает `CreateControlPairingCode()`
+    и присылает одноразовый код на 10 мин; CLI `x-ui control-pair` делает то же
+    локально. Подробности control API/relay/APK — `references/android-control.md`.
 
 ## Сборка и деплой бота
 

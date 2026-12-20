@@ -131,6 +131,11 @@
 - Конфиг бота на мастере: `/etc/x-ui/bot-settings.json` (тихие часы/дайджест/
   закреплённый дашборд/таймзона, chmod 600) и state `/etc/x-ui/bot-state.json`
   (ID закреплённого дашборда, дата дайджеста, 600).
+- Control API: `/etc/x-ui/control-api.json` (master/node + relay_url),
+  `/etc/x-ui/control-devices.json`, `/etc/x-ui/control-pairing.json` (600);
+  nginx location скрытого пути → `127.0.0.1:21600`; в master→node SSH-туннелях
+  `-R 127.0.0.1:21601:127.0.0.1:21600` для relay через ноду. Детали —
+  `android-control.md`.
 - Сборка статического бинарника:
   ```bash
   CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build \
