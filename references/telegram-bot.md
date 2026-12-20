@@ -20,8 +20,9 @@
 ## Реализованные доработки (что искать в исходниках)
 
 Файлы: `internal/web/service/tgbot/tgbot_*.go` (новые: `tgbot_nodes.go`,
-`tgbot_extras.go`, `tgbot_master.go`, `tgbot_improvements_test.go`),
-`internal/web/translation/*.json`.
+`tgbot_extras.go`, `tgbot_master.go`, `tgbot_scheduler.go`, `tgbot_fail2ban.go`,
+`tgbot_client_tools.go`, `tgbot_improvements_test.go`, `tgbot_features_test.go`),
+`internal/web/translation/*.json`, `internal/web/job/node_heartbeat_job.go`.
 
 1. **Добавление клиента сразу во все подключения**
    - В меню выбора inbound'ов кнопка «🌐 Все подключения (N)»; в attach-пикере
@@ -108,6 +109,60 @@
 23. **Debounce heartbeat нод** (`internal/web/job/node_heartbeat_job.go`):
     таймаут 6 с, `offline` только после 3 неудачных probe подряд; одиночные
     задержки канала не вызывают `node.down/up` (`node_heartbeat_debounce_test.go`).
+24. **Тихие часы и суточный дайджест** (`tgbot_scheduler.go`): конфиг
+    `/etc/x-ui/bot-settings.json` (chmod 600, не в git):
+    ```json
+    {
+      "timezone": "+07:00",
+      "quiet_hours_enabled": true,
+      "quiet_start": "23:00",
+      "quiet_end": "08:00",
+      "digest_enabled": true,
+      "digest_time": "09:00",
+      "dashboard_enabled": true,
+      "dashboard_interval_minutes": 30,
+      "pin_dashboard": true
+    }
+    ```
+    `timezone` — смещение `+HH:MM` или IANA; пусто = `timeLocation` панели.
+    В тихие часы `notifyAdmins`/`sendNotification` складывают уведомления в
+    ограниченную очередь (200) вместо отправки; админские уходят в утренний
+    дайджест, клиентские — после окончания тихих часов. Дайджест в `digest_time`
+    (и вручную `/digest`/кнопка): серверы/ноды, клиенты (≤3 дн./мало трафика),
+    баны fail2ban, счётчики событий, отложенные уведомления. При `digest_enabled`
+    `SendReport` (@daily) не дублируется. Состояние (`last_digest_date`,
+    `pinned_messages`) — `/etc/x-ui/bot-state.json` (600).
+25. **Закреплённый дашборд:** `updatePinnedDashboard` создаёт/закрепляет
+    сообщение-дашборд (`PinChatMessage`) и обновляет его каждые
+    `dashboard_interval_minutes` через edit; `message_id` хранится в state-файле,
+    при ошибке редактирования создаётся новое закреплённое сообщение. Старт
+    планировщика — `StartBotScheduler` в `Start()`, остановка — в `StopBot()`.
+26. **Scoped-команды и меню:** `trySetBotCommands` задаёт `all_private_chats`
+    клиентский набор (`start,mysub,usage,id,help`) и `BotCommandScopeChat` для
+    каждого админа (`start,help,status,id,usage,mysub,inbound,nodes,bans,bulk,digest,restart,clearall`).
+    Inline-меню админа/клиента различаются (`SendAnswer`).
+27. **«Моя подписка»** (`tgbot_client_tools.go`): `/mysub`/кнопка
+    `client_my_sub`; карточка привязанного по `tgId` клиента, ссылка, copy_text,
+    QR/ссылки/ZIP, список при нескольких клиентах. Все клиентские callback'ы с
+    email (`client_*_links`, `client_qr_zip`, `client_my_sub_*`) проверяют
+    владельца (`userOwnsEmail`); `decodedData` декодирует hashStorage и для
+    не-админов.
+28. **Пресеты и ротация:** `client_presets` — трафик 10/50/100/200/500/1024 GB/∞,
+    срок +7/+30/+90/+365 дн./∞, сброс трафика, `rotate_sub_ask/do`
+    (`uuid.NewString` в `SubID` + очистка IP-логов) и `rotate_uuid_ask/do`
+    (новый UUID) с подтверждением, предупреждением и аудитом.
+29. **Массовые операции:** `/bulk`/`bulk_menu` — чекбоксы с пагинацией по 10,
+    `bulk_toggle`, `bulk_page`, `bulk_all`/`bulk_none`, действия `bulk_do reset_yes|enable|disable|add7|add30|add90|delete`
+    (`BulkResetTraffic`, `BulkSetEnable`, `BulkAdjust`, `BulkDelete`), сброс и
+    удаление с подтверждением; выбор хранится per-chat и очищается на StopBot.
+30. **Fail2ban** (`tgbot_fail2ban.go`): `/bans`/`bans_menu` — список jails и
+    IP через `fail2ban-client status [jail]` (парсер `Banned IP list:`),
+    `bans_unban_ask/do` с подтверждением, валидация jail/IP, `fail2ban-client set <jail> unbanip <ip>`,
+    аудит. `checkFail2banBans` использует тот же парсер, первый запуск только
+    заполняет `seenBans` без алертов, новые баны — через `notifyAdmins`.
+31. **Индикаторы:** `sendTyping(chatId)` (`sendChatAction("typing")`) в долгих
+    операциях (дашборд, логи, nginx reload, renew cert, ротация, bulk, fail2ban,
+    QR/ZIP).
 
 ## Сборка и деплой бота
 

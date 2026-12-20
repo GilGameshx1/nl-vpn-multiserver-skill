@@ -123,10 +123,14 @@
 - Источник: репозиторий `kolxz2/3x-ui` нужной версии (в работе — v3.7.0.2), Go
   `1.27.5`; если менялся фронтенд — Node 24 `npm build` в `internal/web/dist`.
 - Патченные файлы бота: `internal/web/service/tgbot/*` (+ новые `tgbot_nodes.go`,
-  `tgbot_extras.go`, `tgbot_master.go`, `tgbot_improvements_test.go`),
+  `tgbot_extras.go`, `tgbot_master.go`, `tgbot_scheduler.go`, `tgbot_fail2ban.go`,
+  `tgbot_client_tools.go`, `tgbot_improvements_test.go`, `tgbot_features_test.go`),
   `internal/web/job/node_heartbeat_job.go` + `node_heartbeat_debounce_test.go`,
   `internal/web/controller/api.go` + `api_auth_test.go`,
   `internal/web/translation/*.json`.
+- Конфиг бота на мастере: `/etc/x-ui/bot-settings.json` (тихие часы/дайджест/
+  закреплённый дашборд/таймзона, chmod 600) и state `/etc/x-ui/bot-state.json`
+  (ID закреплённого дашборда, дата дайджеста, 600).
 - Сборка статического бинарника:
   ```bash
   CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build \
