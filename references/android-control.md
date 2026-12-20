@@ -118,3 +118,40 @@
   (polling 1.5 с), после успеха — авто-обновление endpoint'ов и health.
 - Ограничения: нет автоматического отката/удаления ноды при ошибке после создания записи ноды;
   при сбое задача показывает шаг и ошибку; полный provisioning требует отдельного чистого VPS.
+
+## Первичная настройка первого сервера (bootstrap-master)
+
+- APK содержит `assets/bootstrap/`: `x-ui-boot.gz` (пропатченный x-ui с подкомандой `bootstrap-master`),
+  очищенный `master-template.db` (VACUUM, без реальных ключей/клиентов/адресов), `step1_base.sh`,
+  `step2_configure.sh`, `step3_cert_nginx.sh`; нативный Java-мост использует JSch 0.2.18 (+eddsa)
+  для SSH-подключения с паролем и загрузки файлов (asset → `cat > remote`).
+- Экран «Первый сервер»: имя, IPv4, SSH-порт/логин/пароль root, опционально домен и Telegram bot token/chat ID.
+  Пароль SSH не сохраняется и не пишется в лог. Приложение:
+  1. `sshConnect` + preflight (Ubuntu/x86_64/диск/RAM/порты);
+  2. загружает input JSON, скрипты, шаблон БД и `x-ui-boot.gz`;
+  3. `step1_base.sh`: apt-пакеты, UFW (22,443/tcp,8443/tcp+udp,51820/udp,sub_port), fail2ban, BBR/fq,
+     journald, logrotate, unattended-upgrades, генерация случайных panel/sub портов, путей, домена по умолчанию
+     `<ip-dashed>.backname.io`, проверка DNS;
+  4. `step2_configure.sh`: установка x-ui, копирование шаблона в `/etc/x-ui/x-ui.db` и `/etc/x-ui/node-template.db`,
+     запуск `x-ui bootstrap-master -config /root/nl-boot-config.json -db ... -etc /etc/x-ui -data /root -out /root/nl-boot-result.json`,
+     systemd unit + hardening;
+  5. `step3_cert_nginx.sh`: acme.sh LE EC-384 (standalone :80 + UFW hooks + cron), nginx self-steal 127.0.0.1:8444,
+     HTTPS-подписка и control API, запуск nginx/fail2ban/x-ui, проверка портов и `/api/v1/health`.
+- `x-ui bootstrap-master` (`tgbot.RunBootstrapMaster`): обновляет settings (webPort/webBasePath/subPath/subDomain/subURI,
+  tgBot* при наличии токена/чата, twoFactor off, свежие panelGuid/secret), переписывает 4 inbound'а с новыми
+  Reality X25519 ключами/shortId/XHTTP path/Hysteria2 obfs/AWG server-параметрами, очищает старые токены/трафик,
+  создаёт первого клиента `main@nl-vpn` через `ClientService.Create` (UUID/auth/AWG keys генерируются сервисом),
+  обновляет логин/пароль панели через `panel.UserService.UpdateFirstUser`, пишет `control-api.json` (role master),
+  `control-devices.json` (SHA-256 токена устройства; токен возвращается в результате), `bot-health.json`,
+  `panel-credentials.txt` (600). Результат — JSON с endpoint, token, subscription_url.
+- SSH-пароль root при первичной настройке НЕ отключается (чтобы не потерять доступ); пользователь может позже
+  установить свой ключ и отключить пароль. Для доп. серверов мастер ставит ограниченный ключ и отключает пароль.
+- В приложении при отсутствии токена показывается выбор «Первый сервер» / «У меня уже есть сервер»;
+  дефолтные реальные endpoint'ы в APK отсутствуют.
+- Настройки Telegram-бота/алертов в приложении: `GET /api/v1/settings` возвращает `settings` (тихие часы/дайджест/дашборд),
+  `telegram` (`enable`,`token_set`,`chat_id`,`enabled_events`,`cpu_threshold`,`memory_threshold`) и
+  `available_events`; `PATCH /api/v1/settings` принимает `tg_bot_enable`, `tg_bot_token` (пустой не перезаписывает,
+  `clear_tg_bot_token` для очистки), `tg_bot_chat_id`, `tg_bot_events`, `tg_cpu`, `tg_memory`; при изменении
+  параметров бота/событий панель и бот перезагружаются через SIGHUP (control API не прерывается).
+- Приватный репозиторий приложения: `GilGameshx1/nl-vpn-control` (source + assets + APK + release); секреты и
+  ключ подписи в репозиторий не входят, `SIGN_ENV` задаётся вне его.
