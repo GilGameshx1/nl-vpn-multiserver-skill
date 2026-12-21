@@ -290,4 +290,28 @@
 - Проверено на чистом Ubuntu 24.04 VPS: установка из приложения без Telegram-бота прошла (после исправлений),
   подписка 4 ссылки, `/pair` и `/pair-code` работают, xray/nginx/fail2ban active, сертификат LE валиден.
 - Новый тестовый сервер пока standalone-мастер; позже переделать под relay/точку входа.
+## Relay-gateway, фон, синхронизация и закрытие рисков (v26 / APK 2.0)
+
+- **Relay-gateway:** отдельный VPS с LE-сертификатом домена `<RELAY_DOMAIN>`, nginx на 443 проксирует
+  `/_nlctl_a7k9p3/` на `127.0.0.1:21601`. SSH-туннель на relay (`master-tunnel.service`) поднимает
+  `-L 127.0.0.1:21601:127.0.0.1:21600` к мастеру по отдельному ключу; на мастере ключ ограничен
+  `restrict,port-forwarding,permitopen="127.0.0.1:21600"`. UFW только 22/tcp и 443/tcp; root SSH только по ключу.
+  Мастер отдаёт relay в `GET /api/v1/endpoints` через `/etc/x-ui/control-extra-endpoints.json` (600).
+- **Шифрованная реплика бэкапа на relay:** отдельное устройство `relay-backup` на мастере; на relay в
+  `/etc/nl-relay` (600) токен и пароль; systemd timer раз в сутки дергает `POST /api/v1/backup/encrypted`
+  через туннель и сохраняет `NLVPNBK1` в `/var/backups/nl-vpn/` (600, 14 дней). Автоматический leader failover
+  не делается, переключение мастера ручное; нужен свой домен/DNS для устойчивого standby.
+- **Фоновые уведомления Android:** `AlertJobService` (JobScheduler, период 15 мин, persisted, сеть любая),
+  канал `nlvpn_alerts`, разрешения `POST_NOTIFICATIONS`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`.
+  Job читает токен из Keystore-префов и endpoint'ы, запрашивает `/api/v1/alerts`, сравнивает `notified_alert_id`,
+  показывает системное уведомление. Doze/батарея производителя может задерживать job, Telegram остаётся быстрым каналом.
+  Важно: `ACCESS_NETWORK_STATE` обязателен для JobScheduler с `NETWORK_TYPE_ANY`, без него SecurityException.
+- **Синхронизация устройств:** мастер копирует `/etc/x-ui/control-devices.json` (SHA-256 и метаданные) на ноды
+  при pair/revoke/rename и периодически каждые 5 минут по SSH туннельными ключами; локальный офлайн-кэш ноды
+  теперь сразу знает об отзыве.
+- **Локальный restore на ноде:** `POST /api/v1/local/backup/encrypted` и `/local/backup/restore` в `serveNodeLocal`;
+  приложение в локальном режиме ноды разрешает шифрованный бэкап и восстановление.
+- **Проверено:** relay health через публичный HTTPS возвращает мастер; `/endpoints` содержит Relay; фоновый job
+  показывает уведомление; pair/revoke синхронизируются на обе ноды; локальный encrypted backup/restore (неверный
+  пароль) на ноде работают; relay SSH только по ключу.
 
