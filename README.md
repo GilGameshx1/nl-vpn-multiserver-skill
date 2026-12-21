@@ -1,19 +1,19 @@
 # NL VPN Multiserver: скилл для ИИ-агента
 
-Скилл для проектирования, развёртывания, аудита и сопровождения мультисерверной VPN-инфраструктуры на 3x-ui/Xray. Внутри мастер и ноды, единая Happ-подписка, self-steal REALITY, Hysteria2, AmneziaWG 3.1, серверный failover, TLS и ACME, Telegram-бот 3x-ui, control API, Android-приложение и relay-gateway.
+Скилл для проектирования, развёртывания, аудита и сопровождения мультисерверной VPN-инфраструктуры на 3x-ui/Xray. Внутри мастер и ноды, единая Happ-подписка, self-steal REALITY, Hysteria2, AmneziaWG 3.1, серверный failover, TLS и ACME, Telegram-бот 3x-ui, control API, Android-приложение, relay-gateway и ручное восстановление мастера.
 
 В репозитории только плейсхолдеры (`<SERVER_IP>`, `<DOMAIN>`, `<UUID>`, `<SUB_ID>`, `<API_TOKEN>` и другие). Реальных IP, паролей, токенов, ключей и ссылок подписок нет.
 
 ## Что внутри
 
-- **Telegram-бот 3x-ui:** сводка по всем серверам, health-алерты, управление клиентами, подписка и QR.
-- **Мастер и ноды:** отдельные ключи, SSH-туннели, node-sync, исправление 403 для API-токена ноды, удаление и обновление нод.
+- **Telegram-бот 3x-ui:** сводка по всем серверам, health-алерты, управление клиентами, подписка и QR-код.
+- **Мастер и ноды:** отдельные ключи, SSH-туннели, node-sync, исправление 403 для API-токена ноды, удаление и обновление нод вместе с Xray и geo-базами.
 - **REALITY и TLS:** self-steal на своём домене, выбор SNI, Let's Encrypt через acme.sh, nginx с корректным TLS и проверка DPI.
 - **Happ и подписки:** заголовки Happ, RU split, балансировщик, observatory и резервные подписки нод.
-- **Control API и Split Control Plane:** привязка устройств по одноразовому коду, локальный агент ноды, relay-gateway, синхронизация устройств и шифрованные бэкапы.
-- **Android-приложение:** исходники, сборка APK без Gradle, установка первого сервера с нуля, подбор SNI, уведомления, метрики всех серверов и встроенная инструкция.
-- **Relay и наблюдаемость:** relay-gateway для control API, relay-watchdog с проверкой мастера, туннеля, бэкапа, сертификата и диска, шифрованная реплика БД мастера, обновление APK через relay с проверкой SHA-256.
-- **Эксплуатация:** hardening Ubuntu, UFW, fail2ban, BBR, аудит серверов, типовые поломки, ручное переключение мастера и быстрые проверки.
+- **Control API и Split Control Plane:** привязка устройств по одноразовому коду, ограниченный scope для резервного копирования, локальный агент ноды, relay-gateway, синхронизация устройств и шифрованные резервные копии.
+- **Android-приложение:** исходники, сборка APK без Gradle, установка первого сервера с нуля, подбор SNI, уведомления, метрики всех серверов, обновление APK через relay и встроенная инструкция.
+- **Relay и наблюдаемость:** relay-gateway для control API, relay-watchdog с проверкой мастера, туннеля, резервной копии, сертификата и диска, шифрованная реплика БД мастера.
+- **Эксплуатация:** hardening Ubuntu, UFW, fail2ban, BBR, аудит серверов, разбор типовых поломок, ручное переключение мастера и быстрые проверки.
 
 ## Установка
 
@@ -23,7 +23,7 @@ mkdir -p ~/.agents/skills
 ln -sfn "$PWD/nl-vpn-multiserver-skill" ~/.agents/skills/nl-vpn-multiserver
 ```
 
-Для других агентов скопируйте или сделайте symlink каталога в их каталог навыков (`~/.claude/skills/`, `~/.qwen/skills/` и т.п.). Структура простая: `SKILL.md` и `references/`. Новый чат подхватит скилл автоматически по описанию.
+Для других агентов скопируйте каталог или сделайте symlink в их каталог навыков (`~/.claude/skills/`, `~/.qwen/skills/` и другие). Структура простая: `SKILL.md` и `references/`. Новый чат подхватит скилл автоматически по описанию.
 
 ## Как пользоваться
 
@@ -35,9 +35,9 @@ ln -sfn "$PWD/nl-vpn-multiserver-skill" ~/.agents/skills/nl-vpn-multiserver
 - «Настрой или почини Telegram-бота 3x-ui»: `references/telegram-bot.md`.
 - «Настрой Happ-подписку, split RU и не-RU, failover»: `references/architecture.md` и `references/xray-failover.md`.
 - «Разберись с Android-приложением и control API»: `references/android-control.md`.
-- «Мастер упал, подними из бэкапа или перенеси на новый VPS»: `references/master-failover.md` и `scripts/nlvpnbk-decrypt.py`.
+- «Мастер упал, подними из резервной копии или перенеси на новый VPS»: `references/master-failover.md` и `scripts/nlvpnbk-decrypt.py`.
 
-Перед работой на серверах агент собирает факты без изменений, сверяет их с инвариантами из `SKILL.md`, делает бэкап изменяемых файлов и БД, после изменений проверяет сервисы, подписку и протоколы реальным клиентом.
+Перед работой на серверах агент собирает факты без изменений, сверяет их с инвариантами из `SKILL.md`, делает резервную копию изменяемых файлов и БД, а после изменений проверяет сервисы, подписку и протоколы реальным клиентом.
 
 ## Структура
 
@@ -51,7 +51,7 @@ references/telegram-bot.md     доработки бота, health-монито�
 references/hardening-ops.md    hardening Ubuntu, аудит, что норма в логах
 references/troubleshooting.md  симптом, причина, исправление
 references/android-control.md  control API, Split Control Plane, Android, relay
-references/master-failover.md   ручное восстановление и переключение мастера
+references/master-failover.md  ручное восстановление и переключение мастера
 templates/                     nginx, systemd, hardening drop-in, health JSON
 scripts/                       xui_api.py, audit.sh, check_no_secrets.sh, nlvpnbk-decrypt.py
 ```
@@ -60,4 +60,4 @@ scripts/                       xui_api.py, audit.sh, check_no_secrets.sh, nlvpnb
 
 - Не коммитить IP, домены, пароли, токены, ключи и ссылки подписок.
 - Перед коммитом запускать `bash scripts/check_no_secrets.sh`.
-- Бэкапы БД содержат TOTP, API-токены и ключи клиентов. Хранить их только зашифрованными и вне git.
+- Резервные копии БД содержат TOTP, API-токены и ключи клиентов. Хранить их только в зашифрованном виде и вне git.
