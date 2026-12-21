@@ -266,4 +266,28 @@
 - **Прочее:** ACME-аккаунт для новых установок `admin@<домен>`; `controlLocalMaxAge` 7 дней; cooldown алертов
   fail2ban 6 часов на IP; старые алерты очищены. Аудит серверов: сервисы active, UFW/fail2ban active, панель
   и control API только на loopback, права конфигов 600, SSH root только по ключу, сертификаты валидны.
+## Проверка установки с нуля (v25 / APK 1.9)
+
+- В APK добавлен `assets/bootstrap/xray-bundle.tar.gz` (`bin/xray-linux-amd64`, `geoip.dat`, `geosite.dat`);
+  `step2_configure.sh` распаковывает его в `/usr/local/x-ui/bin`. Без этого на чистом VPS Xray не запускался
+  (`open bin/.config-*.tmp: no such file or directory`).
+- `step2` останавливает x-ui и удаляет `-wal/-shm` перед заменой БД (повтор после ошибки). `step3` переиспользует
+  существующий валидный сертификат для того же домена (проверка `openssl -checkend 2592000` и subject).
+- Ubuntu 24.04: в `nginx.conf` уже есть `ssl_protocols` и `ssl_prefer_server_ciphers`; `nl-tuning.conf` теперь
+  содержит только `server_tokens`, `ssl_session_tickets`, `ssl_session_cache`, а `nginx.conf` правится sed.
+  То же исправлено в `provNginxScript` для новых нод.
+- Xray 26.7.28: Hysteria2 `certificates[].ocspStapling` должен быть числом (`0`), не bool. Исправлено в
+  `tgbot_bootstrap.go`; provisioning уже писал `0`.
+- AmneziaWG 3.1 с `headerProtectionKey`: все `S1..S4` должны быть >= 12 (при нарушении IPC error -22).
+  `provAWGRandomS()` даёт уникальные значения 15..80/60/32 и используется в bootstrap и provisioning.
+- В provisioning новых нод мастер также загружает xray/geo-базы в `/usr/local/x-ui/bin`.
+- Android: `bridgeOut` читает `output_b64` (раньше читал `body_b64`, из-за чего `sshExec` всегда возвращал пустую
+  строку); `sshExec` передаёт скрипт как base64-аргумент (`printf %s '<b64>' | base64 -d | bash -s`);
+  `getDeviceName()` возвращает Honor/realme/Samsung/Xiaomi/Pixel; имя используется при первом сервере и pairing.
+- SSH-сервер нового VPS может не отвечать, если клиент отправляет баннер первым: `PrefetchSocketFactory` в
+  MainActivity читает баннер сервера до подключения JSch. Для локального OpenSSH помогает ProxyCommand,
+  который сначала читает баннер и только потом передаёт клиентский.
+- Проверено на чистом Ubuntu 24.04 VPS: установка из приложения без Telegram-бота прошла (после исправлений),
+  подписка 4 ссылки, `/pair` и `/pair-code` работают, xray/nginx/fail2ban active, сертификат LE валиден.
+- Новый тестовый сервер пока standalone-мастер; позже переделать под relay/точку входа.
 
