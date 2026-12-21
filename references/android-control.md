@@ -321,4 +321,28 @@
 - **APK 2.2:** в окне шифрованного бэкапа есть генерация пароля, копирование и `AndroidBridge.shareText` (системное меню
   share с готовой записью для менеджера паролей). Окно успеха первого сервера подсвечивает необходимость добавить
   SSH-ключ; закрытие без усиления требует повторного подтверждения.
-
+- **APK 2.3 / x-ui v28:**
+  - `relay-backup` получил ограниченный scope `backup`: middleware control API разрешает такому токену только
+    `POST /api/v1/backup/encrypted`; остальные `/api/v1/*` возвращают 403. Поле `scope` хранится в
+    `/etc/x-ui/control-devices.json` и синхронизируется на ноды.
+  - `update-panel` по SSH теперь передаёт на ноды не только бинарник x-ui, но и `xray-linux-amd64`, `geoip.dat`,
+    `geosite.dat` из `/usr/local/x-ui/bin` мастера, затем перезапускает x-ui. Обычные устройства и relay-backup
+    остаются в `control-devices.json` с корректными правами.
+  - Relay-watchdog: `/usr/local/sbin/nl-relay-watchdog.py`, `nl-relay-watchdog.service` и `.timer` (каждые 2 мин).
+    Проверяет `nginx`, `master-tunnel`, `fail2ban`, `http://127.0.0.1:21601/api/v1/health`, свежесть и заголовок
+    `NLVPNBK1` последнего бэкапа (`BACKUP_MAX_AGE_H=26`), срок сертификата (14 дней) и заполнение диска (90%).
+    Состояние в `/var/lib/nl-relay-watchdog/state.json`; алерты и восстановления отправляются в Telegram через
+    `/etc/nl-relay/watchdog.conf` (600), повтор проблемы не чаще раза в 6 часов, первый запуск присылает сводку.
+  - Автообновление APK через relay: на relay в nginx добавлен скрытый статический путь `/_nlupd_<hidden>/` с
+    `update.json` (`versionCode`, `versionName`, `url`, `sha256`, `size`, `notes`) и APK. Приложение проверяет
+    `update.json` при запуске и вручную в настройках, сверяет `versionCode`, скачивает APK фоновым потоком,
+    проверяет SHA-256, показывает прогресс и открывает системный установщик через собственный `ApkProvider`
+    (`REQUEST_INSTALL_PACKAGES`, `ACTION_MANAGE_UNKNOWN_APP_SOURCES`). URL и SHA-256 проверяются на стороне JS.
+  - В приложении v2.3: секция «Обновление приложения» в настройках (в обычном и локальном режиме), прогресс
+    скачивания, понятные ошибки, уведомление при доступном обновлении. Версия `versionCode=14`.
+  - Офлайн-расшифровка бэкапа: `scripts/nlvpnbk-decrypt.py` (PBKDF2-HMAC-SHA256 120000, AES-256-GCM, AAD
+    `NLVPNBK1`), проверка заголовка SQLite и прав 600. Проверен на реальном бэкапе relay.
+  - Ручной сценарий восстановления/переноса мастера и ограничения описан в `references/master-failover.md`.
+  - Проверка захламления: journald ограничен `SystemMaxUse=200M`, `MaxRetentionSec=14day` на всех серверах,
+    x-ui/acme/nginx логи ротируются, бэкапы relay хранятся 14 дней, на мастере оставлены исходный бинарник и
+    5 последних обновлений; APK обновления на relay один файл (~45 МБ).

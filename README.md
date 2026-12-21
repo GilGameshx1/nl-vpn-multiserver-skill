@@ -12,7 +12,8 @@
 - **Happ и подписки:** заголовки Happ, RU split, балансировщик, observatory и резервные подписки нод.
 - **Control API и Split Control Plane:** привязка устройств по одноразовому коду, локальный агент ноды, relay-gateway, синхронизация устройств и шифрованные бэкапы.
 - **Android-приложение:** исходники, сборка APK без Gradle, установка первого сервера с нуля, подбор SNI, уведомления, метрики всех серверов и встроенная инструкция.
-- **Эксплуатация:** hardening Ubuntu, UFW, fail2ban, BBR, аудит серверов, типовые поломки и быстрые проверки.
+- **Relay и наблюдаемость:** relay-gateway для control API, relay-watchdog с проверкой мастера, туннеля, бэкапа, сертификата и диска, шифрованная реплика БД мастера, обновление APK через relay с проверкой SHA-256.
+- **Эксплуатация:** hardening Ubuntu, UFW, fail2ban, BBR, аудит серверов, типовые поломки, ручное переключение мастера и быстрые проверки.
 
 ## Установка
 
@@ -34,6 +35,7 @@ ln -sfn "$PWD/nl-vpn-multiserver-skill" ~/.agents/skills/nl-vpn-multiserver
 - «Настрой или почини Telegram-бота 3x-ui»: `references/telegram-bot.md`.
 - «Настрой Happ-подписку, split RU и не-RU, failover»: `references/architecture.md` и `references/xray-failover.md`.
 - «Разберись с Android-приложением и control API»: `references/android-control.md`.
+- «Мастер упал, подними из бэкапа или перенеси на новый VPS»: `references/master-failover.md` и `scripts/nlvpnbk-decrypt.py`.
 
 Перед работой на серверах агент собирает факты без изменений, сверяет их с инвариантами из `SKILL.md`, делает бэкап изменяемых файлов и БД, после изменений проверяет сервисы, подписку и протоколы реальным клиентом.
 
@@ -49,8 +51,9 @@ references/telegram-bot.md     доработки бота, health-монито�
 references/hardening-ops.md    hardening Ubuntu, аудит, что норма в логах
 references/troubleshooting.md  симптом, причина, исправление
 references/android-control.md  control API, Split Control Plane, Android, relay
+references/master-failover.md   ручное восстановление и переключение мастера
 templates/                     nginx, systemd, hardening drop-in, health JSON
-scripts/                       xui_api.py, audit.sh, check_no_secrets.sh
+scripts/                       xui_api.py, audit.sh, check_no_secrets.sh, nlvpnbk-decrypt.py
 ```
 
 ## Безопасность

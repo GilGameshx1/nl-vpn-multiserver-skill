@@ -68,6 +68,9 @@ Happ-подписка, self-steal REALITY, Hysteria2, AmneziaWG и Telegram-бо
    `references/troubleshooting.md`.
 5. **Telegram-бот 3x-ui** — `references/telegram-bot.md`: список патчей, сборка и деплой.
 6. **Инцидент** — `references/troubleshooting.md` (симптом → причина → исправление).
+7. **Падение/перенос мастера** — `references/master-failover.md`: сначала убедиться, что ноды
+   работают, затем восстановить БД из шифрованного бэкапа на relay или поднять новый мастер
+   и переключить на него relay-туннель.
 
 ## Карта справочников
 
@@ -78,11 +81,12 @@ Happ-подписка, self-steal REALITY, Hysteria2, AmneziaWG и Telegram-бо
 | `references/3x-ui-nodes.md` | 3x-ui: панель, ноды, SSH-туннели, node-sync, 403-фикс, добавление ноды, AWG-нюанс |
 | `references/xray-failover.md` | Xray inbound/outbound/balancer/observatory, Happ routing, линки, тесты |
 | `references/telegram-bot.md` | Все доработки бота, health-монитор, сборка, логи, ограничения |
-| `references/android-control.md` | Control API в x-ui, pairing/токены, relay через ноды, локальный агент ноды / Split Control Plane (этап 1), provisioning нового сервера с автооткатом, Android-приложение v1.6 (in-app алерты, инструкция, подбор SNI) и сборка APK |
+| `references/android-control.md` | Control API в x-ui, pairing/токены и scope, relay-gateway, локальный агент ноды / Split Control Plane, provisioning нового сервера с автооткатом, Android-приложение v2.3 (in-app алерты, инструкция, подбор SNI, обновление APK через relay) и сборка APK |
+| `references/master-failover.md` | Ручное восстановление и переключение мастера из шифрованного бэкапа на relay, офлайн-расшифровка `.nlvpnbk`, ограничения без своего домена |
 | `references/hardening-ops.md` | Hardening Ubuntu, UFW/fail2ban/sysctl/BBR/apt, чек-лист аудита, что норма в логах |
 | `references/troubleshooting.md` | Диагностика типовых поломок |
 | `templates/` | Шаблоны nginx, systemd, health-конфига, hardening drop-in |
-| `scripts/` | `xui_api.py`, `audit.sh`, `check_no_secrets.sh` |
+| `scripts/` | `xui_api.py`, `audit.sh`, `check_no_secrets.sh`, `nlvpnbk-decrypt.py` |
 
 ## Быстрые проверки
 
