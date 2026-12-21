@@ -83,6 +83,7 @@ Happ-подписка, self-steal REALITY, Hysteria2, AmneziaWG и Telegram-бо
 | `references/telegram-bot.md` | Все доработки бота, health-монитор, сборка, логи, ограничения |
 | `references/android-control.md` | Control API в x-ui, pairing/токены и scope, relay-gateway, локальный агент ноды / Split Control Plane, provisioning нового сервера с автооткатом, Android-приложение v2.4 (in-app алерты, инструкция, подбор SNI, обновление APK через relay, доступность интерфейса) и сборка APK |
 | `references/master-failover.md` | Ручное восстановление и переключение мастера из шифрованного бэкапа на relay, офлайн-расшифровка `.nlvpnbk`, ограничения без своего домена |
+| `references/android-changelog.md` | История версий Android/Control API v19-v28 (открывать только при разборе изменений) |
 | `references/hardening-ops.md` | Hardening Ubuntu, UFW/fail2ban/sysctl/BBR/apt, чек-лист аудита, что норма в логах |
 | `references/troubleshooting.md` | Диагностика типовых поломок |
 | `templates/` | Шаблоны nginx, systemd, health-конфига, hardening drop-in |

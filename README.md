@@ -52,6 +52,7 @@ references/hardening-ops.md    hardening Ubuntu, аудит, что норма �
 references/troubleshooting.md  симптом, причина, исправление
 references/android-control.md  control API, Split Control Plane, Android, relay
 references/master-failover.md  ручное восстановление и переключение мастера
+references/android-changelog.md история версий Android и Control API
 templates/                     nginx, systemd, hardening drop-in, health JSON
 scripts/                       xui_api.py, audit.sh, check_no_secrets.sh, nlvpnbk-decrypt.py
 ```
