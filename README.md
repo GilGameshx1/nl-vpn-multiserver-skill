@@ -1,15 +1,19 @@
-# NL VPN Multiserver — скилл для ИИ-агента
+# NL VPN Multiserver: скилл для ИИ-агента
 
-Скилл для проектирования, развёртывания, аудита и сопровождения мультисерверной
-VPN-инфраструктуры на 3x-ui/Xray: мастер + ноды, единая Happ-подписка, self-steal
-REALITY, Hysteria2, AmneziaWG 3.1, серверный failover, TLS/ACME и Telegram-бот 3x-ui.
+Скилл для проектирования, развёртывания, аудита и сопровождения мультисерверной VPN-инфраструктуры на 3x-ui/Xray. Внутри мастер и ноды, единая Happ-подписка, self-steal REALITY, Hysteria2, AmneziaWG 3.1, серверный failover, TLS и ACME, Telegram-бот 3x-ui, control API, Android-приложение и relay-gateway.
 
-В репозитории только плейсхолдеры (`<SERVER_IP>`, `<DOMAIN>`, `<UUID>`, `<SUB_ID>`,
-`<API_TOKEN>` и т.п.) — реальных IP, паролей, токенов, ключей и ссылок нет.
+В репозитории только плейсхолдеры (`<SERVER_IP>`, `<DOMAIN>`, `<UUID>`, `<SUB_ID>`, `<API_TOKEN>` и другие). Реальных IP, паролей, токенов, ключей и ссылок подписок нет.
 
-- **Telegram-бот 3x-ui** — сводка «Состояние сервера» по всем серверам, health-алерты,
-  управление клиентами (имя, удаление, подключения, основная подписка и QR).
-  
+## Что внутри
+
+- **Telegram-бот 3x-ui:** сводка по всем серверам, health-алерты, управление клиентами, подписка и QR.
+- **Мастер и ноды:** отдельные ключи, SSH-туннели, node-sync, исправление 403 для API-токена ноды, удаление и обновление нод.
+- **REALITY и TLS:** self-steal на своём домене, выбор SNI, Let's Encrypt через acme.sh, nginx с корректным TLS и проверка DPI.
+- **Happ и подписки:** заголовки Happ, RU split, балансировщик, observatory и резервные подписки нод.
+- **Control API и Split Control Plane:** привязка устройств по одноразовому коду, локальный агент ноды, relay-gateway, синхронизация устройств и шифрованные бэкапы.
+- **Android-приложение:** исходники, сборка APK без Gradle, установка первого сервера с нуля, подбор SNI, уведомления, метрики всех серверов и встроенная инструкция.
+- **Эксплуатация:** hardening Ubuntu, UFW, fail2ban, BBR, аудит серверов, типовые поломки и быстрые проверки.
+
 ## Установка
 
 ```bash
@@ -18,45 +22,39 @@ mkdir -p ~/.agents/skills
 ln -sfn "$PWD/nl-vpn-multiserver-skill" ~/.agents/skills/nl-vpn-multiserver
 ```
 
-Для других агентов — скопировать/симлинкнуть каталог в их каталог навыков
-(`~/.claude/skills/`, `~/.qwen/skills/` и т.д.); структура `SKILL.md` + `references/`.
-Новый чат/сессия подхватит скилл автоматически по `description`.
+Для других агентов скопируйте или сделайте symlink каталога в их каталог навыков (`~/.claude/skills/`, `~/.qwen/skills/` и т.п.). Структура простая: `SKILL.md` и `references/`. Новый чат подхватит скилл автоматически по описанию.
 
 ## Как пользоваться
 
-Обращаться к агенту обычными задачами:
+Обращайтесь к агенту обычными задачами:
 
-- «Проверь все VPN-серверы и логи, нет ли ошибок» → read-only аудит по
-  `references/hardening-ops.md` и `scripts/audit.sh`.
-- «Добавь новый сервер как ноду с доменом …» → `references/3x-ui-nodes.md` +
-  `references/self-steal-tls.md`.
-- «Почему с российского хоста не работает Reality/подписка» →
-  `references/troubleshooting.md` (первым делом проверить SNI/DPI).
-- «Настрой/почини Telegram-бота 3x-ui» → `references/telegram-bot.md`.
-- «Настрой Happ-подписку, split RU/не-RU, failover» → `references/architecture.md`,
-  `references/xray-failover.md`.
+- «Проверь все VPN-серверы и логи, нет ли ошибок»: read-only аудит по `references/hardening-ops.md` и `scripts/audit.sh`.
+- «Добавь новый сервер как ноду с доменом ...»: `references/3x-ui-nodes.md` и `references/self-steal-tls.md`.
+- «Почему с российского хоста не работает Reality или подписка»: `references/troubleshooting.md`, сначала проверить SNI и DPI.
+- «Настрой или почини Telegram-бота 3x-ui»: `references/telegram-bot.md`.
+- «Настрой Happ-подписку, split RU и не-RU, failover»: `references/architecture.md` и `references/xray-failover.md`.
+- «Разберись с Android-приложением и control API»: `references/android-control.md`.
 
-Перед выполнением на серверах агент должен: собрать факты read-only, сверить с
-инвариантами из `SKILL.md`, сделать бэкап изменяемых файлов/БД, после изменений
-проверить сервисы/подписку/протоколы реальным клиентом.
+Перед работой на серверах агент собирает факты без изменений, сверяет их с инвариантами из `SKILL.md`, делает бэкап изменяемых файлов и БД, после изменений проверяет сервисы, подписку и протоколы реальным клиентом.
 
 ## Структура
 
-```
+```text
 SKILL.md                       инварианты, сценарии, быстрые проверки
 references/architecture.md     архитектура, порты, протоколы, Happ, RU split
-references/self-steal-tls.md   DPI/SNI, backname/ACME, nginx, сертификаты
-references/3x-ui-nodes.md      панель, ноды, туннели, node-sync, 403-фикс, AWG
-references/xray-failover.md    outbounds/balancer/observatory, линки, тесты
-references/telegram-bot.md     все доработки бота, health-монитор, сборка
+references/self-steal-tls.md   DPI и SNI, backname и ACME, nginx, сертификаты
+references/3x-ui-nodes.md      панель, ноды, туннели, node-sync, AWG
+references/xray-failover.md    outbounds, balancer, observatory, ссылки и тесты
+references/telegram-bot.md     доработки бота, health-монитор, сборка
 references/hardening-ops.md    hardening Ubuntu, аудит, что норма в логах
-references/troubleshooting.md  симптом → причина → исправление
+references/troubleshooting.md  симптом, причина, исправление
+references/android-control.md  control API, Split Control Plane, Android, relay
 templates/                     nginx, systemd, hardening drop-in, health JSON
 scripts/                       xui_api.py, audit.sh, check_no_secrets.sh
 ```
 
 ## Безопасность
 
-- В репозиторий не коммитить IP/домены/пароли/токены/ключи/ссылки подписок.
-- Перед коммитом: `bash scripts/check_no_secrets.sh`.
-- Бэкапы БД содержат TOTP/API-токены/ключи клиентов — только шифрованно и вне git.
+- Не коммитить IP, домены, пароли, токены, ключи и ссылки подписок.
+- Перед коммитом запускать `bash scripts/check_no_secrets.sh`.
+- Бэкапы БД содержат TOTP, API-токены и ключи клиентов. Хранить их только зашифрованными и вне git.

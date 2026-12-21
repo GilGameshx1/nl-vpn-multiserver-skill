@@ -314,4 +314,8 @@
 - **Проверено:** relay health через публичный HTTPS возвращает мастер; `/endpoints` содержит Relay; фоновый job
   показывает уведомление; pair/revoke синхронизируются на обе ноды; локальный encrypted backup/restore (неверный
   пароль) на ноде работают; relay SSH только по ключу.
+- **Relay в health-целях (v27 / APK 2.1):** в `/etc/x-ui/bot-health.json` добавлена цель `Relay` с портом 443 и пустым
+  subscription_url; `handleEndpoints` не добавляет `:443` к URL; `runAppAlertsChecks` проверяет relay API health
+  (`/_nlctl_a7k9p3/api/v1/health`) и пишет `relay.down`/`relay.up`; в приложении есть подписи этих событий.
+  В ACME-конфиге relay `Le_ReloadCmd` очищен от `systemctl reload x-ui`.
 
