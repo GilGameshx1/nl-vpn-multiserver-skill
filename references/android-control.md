@@ -180,10 +180,14 @@
   `available_events`; `PATCH /api/v1/settings` принимает `tg_bot_enable`, `tg_bot_token` (пустой не перезаписывает,
   `clear_tg_bot_token` для очистки), `tg_bot_chat_id`, `tg_bot_events`, `tg_cpu`, `tg_memory`; при изменении
   параметров бота/событий панель и бот перезагружаются через SIGHUP (control API не прерывается).
-- Приватный репозиторий приложения: `GilGameshx1/nl-vpn-control` (source + assets + APK + release); секреты и
-  ключ подписи в репозиторий не входят, `SIGN_ENV` задаётся вне его.
+- Приватный репозиторий приложения: `GilGameshx1/django-servers` (Kotlin/Compose: исходники, assets, APK и release);
+  секреты и ключ подписи в репозиторий не входят, `SIGN_ENV` задаётся вне его. NL VPN Control удалён, рабочее
+  приложение: только Django Servers.
+- Обновления серверов: `GET /api/v1/update-schedule` возвращает `enabled`, `time` (UTC), `cpu_percent`, `servers`;
+  `POST /api/v1/update-schedule` с `{enabled, time, cpu_percent}` применяет лимиты CPU/IO и расписание таймеров
+  на мастере, VPN-нодах через SSH-ключи и relay-шлюзе через защищённый ключ (`schedule` в forced-command).
 
-## Текущее состояние (x-ui v29 / APK 2.5)
+## Текущее состояние (x-ui v30 / Django Servers 0.7.0)
 
 - **Control API:** привязка устройств по одноразовому коду, токены в виде SHA-256, ограниченный scope `backup`
   для `relay-backup`, локальный агент ноды, синхронизация устройств и шифрованные резервные копии.
@@ -192,9 +196,12 @@
 - **Relay:** relay-gateway для control API, health-цель Relay и алерты `relay.down`/`relay.up`, relay-watchdog
   (nginx, туннель, бэкап, сертификат, диск) и ежедневная шифрованная реплика БД мастера.
 - **Обновление нод:** `update-panel` по SSH передаёт x-ui, `xray-linux-amd64`, `geoip.dat` и `geosite.dat`.
-- **Android 2.5:** установка первого сервера с нуля, подбор SNI, локальный режим ноды, in-app и фоновые
+- **Django Servers 0.7.0:** установка первого сервера с нуля, подбор SNI, локальный режим ноды, in-app и фоновые
   уведомления, обновление APK через relay с проверкой SHA-256, роли серверов (мастер, VPN-нода, relay),
   переименование серверов, смена IP с переконфигурацией, SSH-ключ RSA 3072 в приложении с сохранением файлов,
-  список изменений, периодическая проверка обновлений раз в 6 часов.
-- **Встроенный x-ui:** `x-ui-boot.gz` в APK обновлён до v29; в assets добавлен `ip_reconfigure.py`.
+  расписание обновлений серверов, список изменений, периодическая проверка обновлений раз в 6 часов.
+- **Встроенный x-ui:** `x-ui-boot.gz` в APK обновлён до v30 (расписание обновлений, лимиты CPU/IO);
+  в assets добавлены `ip_reconfigure.py` и `nl_apply_update_schedule.sh`.
+- **Устранение конфликта 21601:** на нодах `ClientAliveInterval 10`, `ClientAliveCountMax 2`; на мастере
+  `ServerAliveInterval 10`, `ServerAliveCountMax 2`, `RestartSec=30` для `node-tunnel*.service`.
 - История версий v19-v29 и APK 1.5-2.5: `references/android-changelog.md` (читать только нужный раздел).

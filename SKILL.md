@@ -81,9 +81,9 @@ Happ-подписка, self-steal REALITY, Hysteria2, AmneziaWG и Telegram-бо
 | `references/3x-ui-nodes.md` | 3x-ui: панель, ноды, SSH-туннели, node-sync, 403-фикс, добавление ноды, AWG-нюанс |
 | `references/xray-failover.md` | Xray inbound/outbound/balancer/observatory, Happ routing, линки, тесты |
 | `references/telegram-bot.md` | Все доработки бота, health-монитор, сборка, логи, ограничения |
-| `references/android-control.md` | Control API в x-ui, pairing/токены и scope, relay-gateway, локальный агент ноды / Split Control Plane, provisioning нового сервера с автооткатом, Android-приложение v2.5 (in-app алерты, инструкция, подбор SNI, обновление APK через relay, смена IP, переименование серверов, SSH-ключ) и сборка APK |
+| `references/android-control.md` | Control API в x-ui, pairing/токены и scope, relay-gateway, локальный агент ноды / Split Control Plane, provisioning нового сервера с автооткатом, Django Servers 0.7.0 (Kotlin/Compose: обновления серверов, клиенты, серверы, уведомления, смена IP, SSH-ключ) и сборка APK |
 | `references/master-failover.md` | Ручное восстановление и переключение мастера из шифрованного бэкапа на relay, офлайн-расшифровка `.nlvpnbk`, ограничения без своего домена |
-| `references/android-changelog.md` | История версий Android/Control API v19-v28 (открывать только при разборе изменений) |
+| `references/android-changelog.md` | История версий Control API и старых Android-клиентов (открывать только при разборе изменений) |
 | `references/hardening-ops.md` | Hardening Ubuntu, UFW/fail2ban/sysctl/BBR/apt, чек-лист аудита, что норма в логах |
 | `references/troubleshooting.md` | Диагностика типовых поломок |
 | `templates/` | Шаблоны nginx, systemd, health-конфига, hardening drop-in |

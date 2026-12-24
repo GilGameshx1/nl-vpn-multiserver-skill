@@ -13,11 +13,14 @@ apt-get -y autoremove && apt-get clean
 dpkg --audit
 # reboot в новое ядро (6.8.0-155+); проверить uname -r
 ```
-- На 1 vCPU тяжёлый unattended-upgrade может вызвать soft lockup/timeout — ставить
-  `Nice=19`, `IOSchedulingClass=idle`, `TimeoutSec=3600` через drop-in для
-  `apt-daily-upgrade.service`; обновления в окне обслуживания через tmux.
-- `unattended-upgrades`: security-обновления + `Automatic-Reboot "true"`,
-  `Automatic-Reboot-Time "04:30"`, удаление старых ядер/зависимостей.
+- Автоматические обновления Ubuntu должны быть ограничены по CPU и IO: drop-in
+  `10-nl-limits.conf` с `Nice=19`, `IOSchedulingClass=idle`, `CPUQuota=35%`,
+  `IOWeight=10` для `apt-daily.service`, `apt-daily-upgrade.service` и
+  `unattended-upgrades.service`. Расписание таймеров задаётся в UTC, автоперезагрузка
+  выключена (`Automatic-Reboot "false"`). На мастере и нодах это применяет Control API
+  `POST /api/v1/update-schedule` (из Django Servers), скрипт `nl-apply-update-schedule.sh`.
+- Тяжёлый unattended-upgrade на 1 vCPU всё равно может вызвать soft lockup, поэтому
+  лучше 2 vCPU и от 2 до 4 ГБ RAM, обновления в спокойное время и контроль `journalctl -k`.
 - Проверить `/var/run/reboot-required`, `dpkg --audit`, `unattended-upgrade --dry-run`.
 
 ## SSH
@@ -27,7 +30,8 @@ dpkg --audit
   `KbdInteractiveAuthentication no`, `PermitEmptyPasswords no`,
   `PubkeyAuthentication yes`, `AuthenticationMethods publickey`,
   `X11Forwarding no`, `AllowAgentForwarding no`, `MaxAuthTries 3`,
-  `LoginGraceTime 20`, `ClientAliveInterval 30`, `ClientAliveCountMax 3`.
+  `LoginGraceTime 20`, `ClientAliveInterval 10`, `ClientAliveCountMax 2`
+  (на нодах с обратным туннелем 21601 короткий таймаут освобождает порт при обрыве).
 - В `sshd_config` и `50-cloud-init.conf` убрать `PasswordAuthentication yes`; в
   `/etc/cloud/cloud.cfg` `ssh_pwauth: false`, `preserve_hostname: true`.
 - `sshd -t && systemctl reload ssh`; проверять вход новой сессией, не закрывая текущую.
